@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="bierpong-api" content="api">
+<title>Bierpong-Turnier</title>
+<meta name="claude:search" content="Turnierplaner für private Bierpong-Turniere: Turniere anlegen, Teams mit Spielern erfassen, Spielmodus wählen (Gruppenphase, neuer Champions-League-Modus, Liga, Schweizer System, K.-o.), Partien auslosen, Ergebnisse eintragen und Tabellen sowie K.-o.-Baum ansehen. Dazu Regeln, Tiebreaker, Kosten, Checkliste, Statistiken und Turnierhistorie. Rote Becher-Optik mit Beamer-Ansicht, ähnlich einem Turnierbaum- oder Liga-Manager.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141012);--ink:light-dark(#17120f,#f3eeea);--mut:light-dark(#6b605b,#a99c96);--pan:light-dark(#f6f2f0,#1f191b);--line:light-dark(#e4dcd8,#3a2f32);--red:#d7263d;--redd:light-dark(#b51b2f,#ef5568);--blue:light-dark(#1e5fa8,#7db3ef);--ball:#ff8a1f;--ok:light-dark(#1d7a46,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(24px,3.5vw,32px)}h3{font-size:19px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:"Archivo Black";font-size:20px;margin-inline-end:auto}
+.st{font-size:13px;background:rgba(0,0,0,.18);padding:4px 10px;border-radius:99px}
+header select{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4)}
+header select option{color:#17120f}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav.tabs a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;font-weight:600;opacity:.85}
+nav.tabs a.on{background:var(--bg);color:var(--ink);opacity:1}
+button,.btn{font:600 15px Archivo,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.p,button.p{background:var(--red);border-color:var(--red);color:#fff}
+.btn.b,button.b{background:var(--blue);border-color:var(--blue);color:#fff}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button.x{border:0;background:none;color:var(--mut);min-height:36px;padding:4px 8px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+input,select,textarea{font:16px Archivo,sans-serif;padding:9px 11px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut)}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.card{background:var(--pan);border-radius:16px;padding:18px}
+.mut{color:var(--mut)}.small{font-size:14px}
+main{padding-block:26px 60px}
+section{margin-bottom:34px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 8px;text-align:start;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+tr.q td:first-child{box-shadow:inset 4px 0 var(--ok)}
+tr.q2 td:first-child{box-shadow:inset 4px 0 var(--blue)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-inline-end:6px}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:16px;text-align:center;color:var(--mut)}
+.bar{height:10px;border-radius:5px;background:var(--red)}
+.big{font-family:"Archivo Black";font-size:clamp(28px,4vw,40px);line-height:1}
+</style>
+<header>
+ <div class="wrap top">
+  <a class="brand" href="#start" data-act="home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6h24l-3 30H11z" fill="#fff"/><path d="M9.2 14h21.6" stroke="#d7263d" stroke-width="2.5"/><circle cx="30" cy="9" r="5" fill="var(--ball)" stroke="#fff" stroke-width="1.5"/></svg>Bierpong-Turnier</a>
+  <select id="tsel" aria-label="Turnier wählen" style="width:auto;max-width:240px"></select>
+  <span class="st" id="store">Lade …</span>
+ </div>
+ <div class="wrap"><nav class="tabs" id="tabs"></nav></div>
+</header>
+
+<style>
+.hero{background:var(--red);color:#fff;padding:12px 0 40px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:30px;align-items:center}
+.hero p{font-size:18px;max-width:520px}
+.hero form{background:var(--bg);color:var(--ink);border-radius:18px;padding:18px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.hero form .full{grid-column:1/-1}
+.hero svg.cups{width:100%;max-width:440px;height:auto;display:block}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero svg.cups{max-width:300px}}
+</style>
+<div id="homeHero" class="hero" hidden>
+ <div class="wrap">
+  <div>
+   <h1>Euer Turnier. Becher für Becher geplant.</h1>
+   <p>Teams anlegen, Modus wählen, auslosen, Ergebnisse eintragen – Tabellen, K.-o.-Baum, Kosten und Historie bleiben gespeichert.</p>
+   <form id="newForm">
+    <label class="full">Turniername<input id="nName" required placeholder="z. B. Winter Cup 2026" value="Winter Cup"></label>
+    <label>Datum<input id="nDate" type="date"></label>
+    <label>Becher pro Seite<select id="nCups"><option value="10">10 Becher</option><option value="6">6 Becher</option></select></label>
+    <label class="full">Spielmodus<select id="nMode"></select></label>
+    <div class="full row"><button class="p" type="submit">Turnier erstellen</button><button type="button" data-act="demo">Demo-Turnier mit 8 Teams</button></div>
+   </form>
+  </div>
+  <svg class="cups" viewBox="0 0 400 360" role="img" aria-label="Zehn rote Becher im Dreieck von oben, daneben ein Ball">
+   <g id="cupG"></g>
+   <circle cx="345" cy="300" r="18" fill="#fff"/><circle cx="345" cy="300" r="18" fill="none" stroke="var(--ball)" stroke-width="4"/>
+   <path d="M330 290 q-60 -80 -120 -40" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-dasharray="6 8"/>
+  </svg>
+ </div>
+</div>
+
+<main class="wrap" id="main"></main>
+
+<style>
+/* display:grid u. ä. würde sonst das hidden-Attribut aushebeln */
+[hidden]{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(10,6,8,.6);display:grid;place-items:center;z-index:50;padding:16px}
+.modal>div{background:var(--bg);color:var(--ink);border-radius:18px;padding:22px;max-width:760px;width:100%;max-height:90vh;overflow:auto}
+.drawItem{opacity:0;animation:pop .45s forwards}
+@keyframes pop{from{opacity:0;transform:translateY(-14px) scale(.9)}to{opacity:1;transform:none}}
+#beamer{position:fixed;inset:0;background:#120c0e;color:#fff;z-index:60;overflow:auto;padding:28px clamp(16px,4vw,48px)}
+#beamer h1{color:#fff}#beamer table td,#beamer table th{border-color:#3a2f32;font-size:clamp(16px,1.6vw,22px)}
+#beamer .card{background:#1f181a}
+</style>
+<div id="modal" class="modal" hidden><div id="modalBox"></div></div>
+<div id="beamer" hidden></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<input type="file" id="teamIn" accept=".json,application/json" hidden>
+
+<script>
+{
+/* ---------- Grundlagen ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${d}.${m}.${y}`};
+const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967296};
+const pkey=(a,b)=>[a,b].sort().join('|');
+const COLORS=['#d7263d','#1e5fa8','#ff8a1f','#2a9d8f','#7b2cbf','#e9c46a','#264653','#f15bb5','#3a86ff','#8d6e63','#43aa8b','#ef476f'];
+
+const MODES={
+ groups:{n:'Gruppenphase + K.-o. (klassische Champions League)',d:'Teams werden in Gruppen gelost (optional aus Töpfen). In jeder Gruppe spielt jeder gegen jeden, die besten pro Gruppe ziehen in den K.-o.-Baum ein. Gleiche Gruppen treffen in der ersten K.-o.-Runde nicht aufeinander.'},
+ cl:{n:'Ligaphase + K.-o. (neuer Champions-League-Modus)',d:'Alle Teams stehen in einer gemeinsamen Tabelle. Jedes Team spielt eine feste Anzahl zugeloster Gegner (keiner doppelt). Die besten Teams ziehen in den K.-o.-Baum ein, die Spitzenplätze bekommen ein Freilos, die übrigen spielen Playoffs.'},
+ league:{n:'Liga – jeder gegen jeden',d:'Jedes Team spielt gegen jedes andere (wahlweise Hin- und Rückspiel). Die Tabelle entscheidet, optional mit anschließender K.-o.-Finalrunde.'},
+ swiss:{n:'Schweizer System',d:'Feste Rundenzahl. Ab Runde 2 spielen jeweils Teams mit ähnlicher Bilanz gegeneinander, kein Duell doppelt. Ideal für viele Teams bei wenig Zeit, optional mit K.-o.-Finalrunde.'},
+ ko:{n:'K.-o.-System',d:'Direkt in den Turnierbaum: Wer verliert, ist raus. Freilose bei ungerader Anzahl, optional Spiel um Platz 3.'}
+};
+const TBN={points:'Punkte',h2h:'Direkter Vergleich',diff:'Becherdifferenz',scored:'Getroffene Becher',wins:'Anzahl Siege',lot:'Losentscheid'};
+const CATS=['Getränke','Essen','Becher','Bälle','Tisch & Ausrüstung','Deko','Preise & Pokal','Location','Sonstiges'];
+const RULES0=`Grundregeln
+- 2 gegen 2, pro Seite ${'{'}cups{'}'} Becher im Dreieck. Wer beginnt, wird per Schnick-Schnack-Schnuck oder Augenkontakt-Wurf entschieden.
+- Ellbogenregel: Der Ellbogen darf beim Wurf nicht über die Tischkante ragen. Treffer zählt sonst nicht.
+- Getroffene Becher werden sofort ausgetrunken und vom Tisch genommen.
+- Bounce: Ein aufgesetzter Ball zählt zwei Becher, darf aber abgewehrt werden.
+- Beide Spieler treffen in einem Zug: Bälle zurück, das Team wirft erneut.
+- Beide treffen denselben Becher: drei Becher weg.
+- Re-Rack: Jedes Team darf 2× pro Spiel die Becher neu formieren lassen (nicht in der letzten Becherreihe).
+- Rebuttal/Nachwurf: Trifft ein Team den letzten Becher, darf das andere Team nachwerfen, bis es daneben wirft. Wird ausgeglichen: Verlängerung.
+- Verlängerung: 3 Becher pro Seite im Dreieck. Siege in der Verlängerung geben weniger Punkte (siehe Punktesystem).
+- Ergebnis = getroffene Becher je Team. Der Sieger muss alle Becher des Gegners getroffen haben.
+
+Fairplay
+- Keine Ablenkung durch Berührung des Gegners. Kein Pusten in Becher.
+- Wasserbecher zum Ballwaschen stehen auf jeder Seite.
+- Bei Streit entscheidet die Turnierleitung.`;
+const TASKS0=['Location & Tische organisieren','Einladungen / Gruppenchat verschicken','Teams anmelden lassen und Startgeld einsammeln','Getränke einkaufen','Becher, Ersatzbecher und Wasserbecher besorgen','Tischtennisbälle (mit Reserve) kaufen','Snacks & Essen planen','Musikbox & Playlist','Pokal oder Preise besorgen','Beamer/Bildschirm für Tabellen aufbauen','Müllsäcke & Putzzeug bereitstellen','Heimweg / Übernachtung klären'];
+
+/* ---------- Zustand & Speicherung ----------
+   Ein Speicher-Adapter kapselt, wohin Turniere geschrieben werden:
+   - api: Spring-Boot-Backend (PostgreSQL), aktiv wenn <meta name="bierpong-api"> gesetzt ist
+   - db:  Datenbank des Claude-Artifacts
+   localStorage dient immer als Cache und Fallback. */
+const API=document.querySelector('meta[name=bierpong-api]')?.content||null;
+const S={list:{},cur:null,view:'start',deleted:new Set()};
+let backend=null,dl=null;
+const LK='bierpong.v1';
+try{const raw=JSON.parse(localStorage.getItem(LK)||'{}');S.list=raw.list||{};S.cur=raw.cur||null;(raw.deleted||[]).forEach(x=>S.deleted.add(x))}catch(e){}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({list:S.list,cur:S.cur,deleted:[...S.deleted]}))}catch(e){}}
+const queue={},busy={};
+function remoteWrite(id){
+ if(!backend||busy[id]||!(id in queue))return;
+ const op=queue[id];delete queue[id];
+ if(op!=='del'&&!S.list[id])return;
+ busy[id]=true;
+ Promise.resolve().then(()=>op==='del'?backend.remove(id):backend.save(S.list[id]))
+  .then(()=>{if(op==='del')S.deleted.delete(id);else if(S.list[id])S.list[id].synced=true;saveLocal()})
+  .catch(e=>{console.warn(e);setStore('Speichern fehlgeschlagen – lokal gesichert')})
+  .finally(()=>{busy[id]=false;remoteWrite(id)});
+}
+function persist(t){t=t||T();if(!t)return;t.updated=Date.now();saveLocal();if(backend){queue[t.id]='set';remoteWrite(t.id)}}
+function removeT(id){delete S.list[id];S.deleted.add(id);if(S.cur===id)S.cur=null;saveLocal();if(backend){queue[id]='del';remoteWrite(id)}}
+function setStore(txt){$('#store').textContent=txt}
+/* Übernimmt den Serverstand: neuere Versionen gewinnen, lokal neue Turniere werden hochgeladen. */
+function mergeRemote(list,complete){
+ const remote=new Set();
+ for(const t of list){if(!t||!t.id)continue;remote.add(t.id);if(S.deleted.has(t.id)){queue[t.id]='del';continue}
+  const l=S.list[t.id];if(!l||(t.updated||0)>(l.updated||0))S.list[t.id]={...t,synced:true}}
+ if(complete)for(const id of Object.keys(S.list)){if(remote.has(id))continue;
+  if(S.list[id].synced){delete S.list[id];if(S.cur===id)S.cur=null}else queue[id]='set'}
+ for(const id of S.deleted)if(!remote.has(id)&&complete)S.deleted.delete(id);
+ saveLocal();Object.keys(queue).forEach(remoteWrite);
+}
+const editing=()=>{const a=document.activeElement;return a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
+async function http(method,path,body){
+ const r=await fetch(API+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+ if(!r.ok)throw new Error(method+' '+path+' → '+r.status);
+ return r.status===204?null:r.json();
+}
+setStore('Lokal im Browser');
+(async()=>{
+ if(API){
+  try{const list=await http('GET','/tournaments');
+   backend={kind:'api',save:t=>http('PUT','/tournaments/'+encodeURIComponent(t.id),t),remove:id=>http('DELETE','/tournaments/'+encodeURIComponent(id))};
+   mergeRemote(list,true);setStore('Gespeichert in PostgreSQL');
+  }catch(e){console.warn(e);setStore('Server nicht erreichbar – lokal gesichert')}
+  render();return;
+ }
+ const timer=setTimeout(()=>{if(!backend)setStore('Lokal im Browser (keine Datenbank)')},10000);
+ try{dl=await window.claude?.use?.('downloads')}catch(e){}
+ let db=null;try{db=await window.claude?.use?.('db')}catch(e){}
+ if(!db){clearTimeout(timer);setStore('Lokal im Browser (keine Datenbank)');render();return}
+ backend={kind:'db',
+  save:t=>db.doc('tournaments/'+t.id).set({json:JSON.stringify(t),name:t.name,updated:t.updated}),
+  remove:id=>db.doc('tournaments/'+id).delete()};
+ db.collection('tournaments').onSnapshot(snap=>{
+  clearTimeout(timer);
+  const list=[];for(const d of snap.docs){try{list.push(JSON.parse(d.data().json))}catch(e){}}
+  mergeRemote(list,!snap.metadata?.fromCache);
+  setStore('Gespeichert in der Artifact-Datenbank');
+  if(!editing())render();
+ },err=>{clearTimeout(timer);console.warn(err);setStore('Datenbank nicht erreichbar – lokal gesichert')});
+})();
+/* Datei an den Nutzer geben: im Artifact über die downloads-Capability, im eigenen Server als normaler Download. */
+async function saveFile(filename,data){
+ if(API||!window.claude){const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return}
+ if(!dl)throw Object.assign(new Error('Download nicht verfügbar'),{code:'unavailable'});
+ return dl.save({filename,data});
+}
+const T=()=>S.list[S.cur]||null;
+const team=(t,id)=>t.teams.find(x=>x.id===id);
+const tname=(t,id)=>id?esc(team(t,id)?.name||'?'):'<span class="mut">offen</span>';
+const tdot=(t,id)=>{const x=team(t,id);return x?`<span class="dot" style="background:${esc(x.color)}"></span>`:''};
+
+function newT(o={}){
+ return {id:uid(),name:o.name||'Bierpong-Turnier',date:o.date||today(),time:'18:00',location:'',mode:o.mode||'groups',created:Date.now(),updated:Date.now(),
+  settings:{cups:+o.cups||10,tables:2,groups:2,advance:2,placings:'third',overtime:true,mpt:4,koTeams:4,legs:1,swissRounds:4,entryFee:5,fill:0.1,
+   points:{win:3,otWin:2,otLoss:1,loss:0},tb:['points','h2h','diff','scored','wins','lot'].map(k=>({k,on:k!=='wins'}))},
+  teams:[],matches:[],costs:[],tasks:[],rules:RULES0.replace('{cups}',o.cups||10),notes:'',seed:Math.random(),champion:null};
+}
+
+/* ---------- Tabellenberechnung ---------- */
+function stats(t,ids,ms){
+ const s={},P=t.settings.points;
+ ids.forEach(id=>s[id]={id,p:0,w:0,otw:0,otl:0,l:0,f:0,a:0,pts:0,form:[]});
+ for(const m of ms){
+  if(!m.done||!m.a||!m.b||!s[m.a]||!s[m.b])continue;
+  const A=s[m.a],B=s[m.b];A.p++;B.p++;A.f+=m.sa;A.a+=m.sb;B.f+=m.sb;B.a+=m.sa;
+  const W=m.sa>m.sb?A:B,L=W===A?B:A;
+  if(isOT(t,m)){W.otw++;L.otl++;W.pts+=+P.otWin;L.pts+=+P.otLoss}else{W.w++;L.l++;W.pts+=+P.win;L.pts+=+P.loss}
+  W.form.push('S');L.form.push('N');
+ }
+ return s;
+}
+function rank(t,ids,ms){
+ const all=stats(t,ids,ms);
+ const crit=t.settings.tb.filter(x=>x.on).map(x=>x.k);if(!crit.includes('lot'))crit.push('lot');
+ const val={points:id=>all[id].pts,diff:id=>all[id].f-all[id].a,scored:id=>all[id].f,wins:id=>all[id].w+all[id].otw,lot:id=>hash(t.seed+id)};
+ function rec(g,i){
+  if(g.length<2||i>=crit.length)return g;
+  let v;
+  if(crit[i]==='h2h'){const mini=stats(t,g,ms.filter(m=>g.includes(m.a)&&g.includes(m.b)));v=id=>mini[id].pts*1000+(mini[id].f-mini[id].a)}
+  else v=val[crit[i]];
+  const sorted=g.slice().sort((a,b)=>v(b)-v(a));const out=[];let k=0;
+  while(k<sorted.length){let j=k;while(j+1<sorted.length&&v(sorted[j+1])===v(sorted[k]))j++;out.push(...rec(sorted.slice(k,j+1),i+1));k=j+1}
+  return out;
+ }
+ return {order:rec(ids.slice(),0),st:all};
+}
+const plc=s=>s.placings||(s.thirdPlace===false?'none':'third');
+const isOT=(t,m)=>m.ot&&t.settings.overtime!==false;
+const prelim=t=>t.matches.filter(m=>m.phase!=='ko');
+const koMs=t=>t.matches.filter(m=>m.phase==='ko');
+const playable=m=>m.a&&m.b&&!m.bye;
+const prelimDone=t=>{const p=prelim(t).filter(playable);return p.length>0&&p.every(m=>m.done)&&(t.mode!=='swiss'||swissRound(t)>=t.settings.swissRounds)};
+const swissRound=t=>Math.max(0,...prelim(t).map(m=>m.round||0));
+const groupsOf=t=>[...new Set(t.teams.map(x=>x.group).filter(Boolean))].sort();
+const winner=m=>m.bye?(m.a||m.b):m.done?(m.sa>m.sb?m.a:m.b):null;
+const loser=m=>m.bye?null:m.done?(m.sa>m.sb?m.b:m.a):null;
+
+/* ---------- Auslosung & Spielplan ---------- */
+function roundRobin(ids){
+ const arr=ids.slice();if(arr.length%2)arr.push(null);const n=arr.length,rounds=[];
+ for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];if(a&&b)pr.push(r%2?[b,a]:[a,b])}rounds.push(pr);arr.splice(1,0,arr.pop())}
+ return rounds;
+}
+function randomRound(ids,played,byes){
+ for(let tries=0;tries<400;tries++){
+  let list=shuffle(ids),bye=null;
+  if(list.length%2){const mn=Math.min(...list.map(i=>byes[i]||0));const c=list.filter(i=>(byes[i]||0)===mn);bye=c[Math.floor(Math.random()*c.length)];list=list.filter(i=>i!==bye)}
+  const pairs=[];let ok=true;
+  while(list.length){const a=list.shift();const j=list.findIndex(b=>!played.has(pkey(a,b)));if(j<0){ok=false;break}pairs.push([a,list.splice(j,1)[0]])}
+  if(ok)return{pairs,bye};
+ }
+ return null;
+}
+function mk(phase,a,b,extra={}){return{id:uid(),phase,a,b,sa:null,sb:null,ot:false,done:false,...extra}}
+function assignTables(t,list){let o=Math.max(0,...t.matches.map(m=>m.order||0));let i=0;for(const m of list){if(!playable(m))continue;m.order=++o;m.table=(i++%Math.max(1,+t.settings.tables))+1}}
+function genPrelim(t){
+ const ids=t.teams.map(x=>x.id),s=t.settings,n=ids.length;let ms=[];
+ if(n<2)return 'Mindestens 2 Teams anlegen.';
+ if(t.mode==='groups'){
+  const G=Math.max(1,+s.groups);if(n<G*2)return `Für ${G} Gruppen braucht ihr mindestens ${G*2} Teams.`;
+  const pots=[...new Set(t.teams.map(x=>+x.pot||0))].sort((a,b)=>a-b);
+  let ordered=[];pots.forEach(p=>ordered.push(...shuffle(t.teams.filter(x=>(+x.pot||0)===p))));
+  if(pots.length===1)ordered=shuffle(t.teams);
+  const L='ABCDEFGHIJKLMNOP';ordered.forEach((x,i)=>x.group=L[i%G]);
+  t.drawOrder=ordered.map(x=>x.id);
+  const gl=groupsOf(t),rr={};gl.forEach(g=>{const r=roundRobin(shuffle(t.teams.filter(x=>x.group===g).map(x=>x.id)));rr[g]=+s.legs===2?r.concat(r.map(p=>p.map(([a,b])=>[b,a]))):r});
+  const R=Math.max(...gl.map(g=>rr[g].length));
+  for(let r=0;r<R;r++)for(const g of gl)(rr[g][r]||[]).forEach(([a,b])=>ms.push(mk('group',a,b,{group:g,round:r+1})));
+ }else if(t.mode==='league'){
+  let r=roundRobin(shuffle(ids));if(+s.legs===2)r=r.concat(r.map(p=>p.map(([a,b])=>[b,a])));
+  r.forEach((p,i)=>p.forEach(([a,b])=>ms.push(mk('league',a,b,{round:i+1}))));
+ }else if(t.mode==='cl'){
+  const k=Math.min(+s.mpt,n-1),played=new Set(),byes={};
+  for(let r=1;r<=k;r++){const rd=randomRound(ids,played,byes);if(!rd)return 'Auslosung ohne doppelte Duelle nicht möglich – weniger Spiele pro Team wählen.';
+   rd.pairs.forEach(([a,b])=>{played.add(pkey(a,b));ms.push(mk('league',a,b,{round:r}))});
+   if(rd.bye){byes[rd.bye]=(byes[rd.bye]||0)+1;ms.push(mk('league',rd.bye,null,{round:r,bye:true}))}}
+ }else if(t.mode==='swiss'){
+  const rd=randomRound(ids,new Set(),{});rd.pairs.forEach(([a,b])=>ms.push(mk('swiss',a,b,{round:1})));if(rd.bye)ms.push(mk('swiss',rd.bye,null,{round:1,bye:true}));
+ }else if(t.mode==='ko'){
+  t.drawOrder=shuffle(ids);buildKO(t,t.drawOrder);return null;
+ }
+ t.matches=ms;assignTables(t,ms);return null;
+}
+function nextSwiss(t){
+ const ms=prelim(t);const r=swissRound(t)+1;
+ const {order}=rank(t,t.teams.map(x=>x.id),ms);
+ const played=new Set(ms.filter(playable).map(m=>pkey(m.a,m.b)));
+ const hadBye=new Set(ms.filter(m=>m.bye).map(m=>m.a));
+ let list=order.slice(),bye=null;
+ if(list.length%2){for(let i=list.length-1;i>=0;i--)if(!hadBye.has(list[i])){bye=list[i];break}if(!bye)bye=list[list.length-1];list=list.filter(x=>x!==bye)}
+ let steps=0;
+ const pair=l=>{if(!l.length)return[];if(++steps>20000)return null;const a=l[0];for(let j=1;j<l.length;j++){if(played.has(pkey(a,l[j])))continue;const rest=pair(l.filter((_,i)=>i!==0&&i!==j));if(rest)return[[a,l[j]],...rest]}return null};
+ let pairs=pair(list);
+ if(!pairs){pairs=[];for(let i=0;i<list.length;i+=2)pairs.push([list[i],list[i+1]])}
+ const nm=pairs.map(([a,b])=>mk('swiss',a,b,{round:r}));if(bye)nm.push(mk('swiss',bye,null,{round:r,bye:true}));
+ assignTables(t,nm);t.matches.push(...nm);
+}
+const seedOrder=P=>{let a=[1];while(a.length<P){const m=a.length*2+1;a=a.flatMap(x=>[x,m-x])}return a};
+function buildKO(t,seeded){
+ t.matches=t.matches.filter(m=>m.phase!=='ko');
+ const n=seeded.length;let P=1;while(P<n)P*=2;const R=Math.log2(P),order=seedOrder(P),rounds=[];
+ const r0=[];for(let i=0;i<P/2;i++){const a=seeded[order[2*i]-1]||null,b=seeded[order[2*i+1]-1]||null;r0.push(mk('ko',a,b,{kr:0,slot:i,bye:!a||!b}))}
+ rounds.push(r0);
+ if(t.mode==='groups'){ // gleiche Gruppe in Runde 1 vermeiden
+  const g=id=>team(t,id)?.group;
+  for(const m of r0){if(m.bye||g(m.a)!==g(m.b))continue;
+   for(const o of r0){if(o===m||o.bye)continue;if(g(m.a)!==g(o.b)&&g(o.a)!==g(m.b)){[m.b,o.b]=[o.b,m.b];break}}}
+ }
+ for(let k=1;k<R;k++){const prev=rounds[k-1],cur=[];for(let i=0;i<prev.length/2;i++)cur.push(mk('ko',null,null,{kr:k,slot:i,srcA:{m:prev[2*i].id,w:1},srcB:{m:prev[2*i+1].id,w:1}}));rounds.push(cur)}
+ const pl=plc(t.settings),side=[];
+ if(pl==='third'&&R>=2){const sf=rounds[R-2];rounds[R-1].push(mk('ko',null,null,{kr:R-1,slot:1,third:true,srcA:{m:sf[0].id,w:0},srcB:{m:sf[1].id,w:0}}))}
+ if(pl==='all'){ // Platzierungsbaum: Sieger und Verlierer jeder Runde spielen jeweils die oberen bzw. unteren Plätze aus
+  const sub=(src,off,k)=>{const n=src.length;if(n<2)return;const ms=[];for(let i=0;i<n/2;i++)ms.push(mk('ko',null,null,{kr:k,slot:i,pl:{from:off+1,to:off+n},srcA:src[2*i],srcB:src[2*i+1]}));side.push(...ms);
+   sub(ms.map(m=>({m:m.id,w:1})),off,k+1);sub(ms.map(m=>({m:m.id,w:0})),off+n/2,k+1)};
+  rounds.forEach((r,k)=>{if(k<R-1)sub(r.map(m=>({m:m.id,w:0})),P/2**(k+1),k+1)});
+ }
+ const all=[...rounds.flat(),...side];t.matches.push(...all);resolveKO(t);assignTables(t,all.filter(m=>playable(m)));
+}
+function resolveKO(t){
+ const ko=koMs(t).sort((a,b)=>a.kr-b.kr||a.slot-b.slot),map={};ko.forEach(m=>map[m.id]=m);
+ const res=s=>{const m=map[s.m];if(!m)return null;return s.w?winner(m):loser(m)};
+ const gone=s=>{const m=map[s.m];return !!m&&!!m.bye&&(!s.w||!!m.empty)}; // Seite bleibt wegen Freilos für immer leer
+ for(const m of ko){if(!m.srcA)continue;
+  if(m.pl){const ga=gone(m.srcA),gb=gone(m.srcB);m.bye=ga||gb;m.empty=ga&&gb}const a=res(m.srcA),b=res(m.srcB);
+  if(a!==m.a||b!==m.b){m.a=a;m.b=b;m.sa=m.sb=null;m.done=false;m.ot=false}}
+ const fin=ko.find(m=>m.kr===Math.max(...ko.map(x=>x.kr))&&!m.third&&!m.pl);
+ t.champion=fin?winner(fin):null;
+ if(!ko.length&&t.mode==='league'&&!+t.settings.koTeams&&prelimDone(t))t.champion=rank(t,t.teams.map(x=>x.id),prelim(t)).order[0];
+}
+function genKO(t){
+ if(!prelimDone(t))return 'Erst alle Vorrundenspiele eintragen.';
+ const s=t.settings,ids=t.teams.map(x=>x.id);let seeded=[];
+ if(t.mode==='groups'){
+  const gl=groupsOf(t),adv=Math.max(1,+s.advance),gm=prelim(t);
+  for(let p=0;p<adv;p++){
+   const lvl=[];gl.forEach(g=>{const r=rank(t,t.teams.filter(x=>x.group===g).map(x=>x.id),gm.filter(m=>m.group===g));if(r.order[p])lvl.push({id:r.order[p],st:r.st[r.order[p]]})});
+   lvl.sort((a,b)=>b.st.pts-a.st.pts||(b.st.f-b.st.a)-(a.st.f-a.st.a)||b.st.f-a.st.f);seeded.push(...lvl.map(x=>x.id));
+  }
+ }else{
+  const q=Math.min(+s.koTeams||0,ids.length);if(q<2)return 'Für eine K.-o.-Runde mindestens 2 Teilnehmer einstellen.';
+  seeded=rank(t,ids,prelim(t)).order.slice(0,q);
+ }
+ buildKO(t,seeded);return null;
+}
+function koName(t,m){
+ if(m.third)return 'Spiel um Platz 3';
+ if(m.pl)return m.pl.to-m.pl.from===1?`Spiel um Platz ${m.pl.from}`:`Platzierung ${m.pl.from}–${m.pl.to}`;
+ const ko=koMs(t),R=Math.max(...ko.map(x=>x.kr))+1,c=2**(R-1-m.kr);
+ return c===1?'Finale':c===2?'Halbfinale':c===4?'Viertelfinale':c===8?'Achtelfinale':c===16?'Sechzehntelfinale':`Runde der ${c*2}`;
+}
+
+/* ---------- Rendering ---------- */
+const VIEWS=[['uebersicht','Übersicht'],['teams','Teams'],['spielplan','Auslosung & Spiele'],['tabelle','Tabelle'],['ko','K.-o.-Runde'],['regeln','Regeln & Wertung'],['kosten','Kosten'],['orga','Orga'],['statistik','Statistik'],['daten','Daten & Backup']];
+function go(v){if(location.hash.slice(1)!==v)location.hash=v;else render()}
+addEventListener('hashchange',()=>render());
+function render(){
+ const h=location.hash.slice(1);
+ if(h==='start'||!T()){S.view='start'}else S.view=VIEWS.some(v=>v[0]===h)?h:'uebersicht';
+ const t=T();
+ $('#tsel').innerHTML=`<option value="">Turnier wählen …</option>`+Object.values(S.list).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>`<option value="${esc(x.id)}"${x.id===S.cur?' selected':''}>${esc(x.name)} · ${fmtDate(x.date)}</option>`).join('');
+ $('#tabs').innerHTML=t&&S.view!=='start'?VIEWS.map(([k,n])=>`<a href="#${k}" class="${S.view===k?'on':''}">${n}</a>`).join(''):'';
+ $('#homeHero').hidden=S.view!=='start';
+ $('#main').innerHTML=S.view==='start'?vStart():({uebersicht:vOverview,teams:vTeams,spielplan:vMatches,tabelle:vTable,ko:vKO,regeln:vRules,kosten:vCosts,orga:vOrga,statistik:vStats,daten:vData})[S.view](t);
+ if(!$('#beamer').hidden)$('#beamer').innerHTML=vBeamer(t);
+}
+function vStart(){
+ const ts=Object.values(S.list).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const hof=ts.filter(x=>x.champion&&team(x,x.champion));
+ const titles={};hof.forEach(x=>team(x,x.champion).members.forEach(p=>titles[p]=(titles[p]||0)+1));
+ return `<section><h2>Turnierhistorie</h2>${ts.length?`<div class="grid">${ts.map(x=>{const ch=x.champion&&team(x,x.champion);const pm=x.matches.filter(playable),d=pm.filter(m=>m.done).length;
+  return `<div class="card"><h3>${esc(x.name)}</h3><div class="mut small">${fmtDate(x.date)}${x.location?' · '+esc(x.location):''}<br>${esc(MODES[x.mode].n)}</div>
+  <p>${x.teams.length} Teams · ${d}/${pm.length} Spiele${ch?`<br>🏆 <b>${esc(ch.name)}</b>`:''}</p>
+  <div class="row"><button class="p sm" data-act="open" data-id="${esc(x.id)}">Öffnen</button><button class="sm" data-act="dup" data-id="${esc(x.id)}">Als Vorlage kopieren</button><button class="x" data-act="del" data-id="${esc(x.id)}">Löschen</button></div></div>`}).join('')}</div>`:'<div class="empty">Noch keine Turniere. Legt oben euer erstes an.</div>'}</section>
+ ${hof.length?`<section><h2>Hall of Fame</h2><div class="grid"><div class="card"><h3>Champions</h3><table><tbody>${hof.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.name)}</td><td><b>${esc(team(x,x.champion).name)}</b></td></tr>`).join('')}</tbody></table></div>
+ <div class="card"><h3>Titel pro Spieler</h3><table><tbody>${Object.entries(titles).sort((a,b)=>b[1]-a[1]).map(([p,c])=>`<tr><td>${esc(p)}</td><td class="n">${'🏆'.repeat(Math.min(c,5))} ${c}</td></tr>`).join('')}</tbody></table></div></div></section>`:''}`;
+}
+function vOverview(t){
+ const pm=t.matches.filter(playable),done=pm.filter(m=>m.done).length,players=t.teams.reduce((s,x)=>s+x.members.length,0);
+ const next=pm.filter(m=>!m.done).sort((a,b)=>a.order-b.order).slice(0,Math.max(4,+t.settings.tables*2));
+ const cost=t.costs.reduce((s,c)=>s+(+c.qty||0)*(+c.price||0),0);
+ const ch=t.champion&&team(t,t.champion);
+ return `<section><div class="row" style="justify-content:space-between;align-items:center"><div><h1>${esc(t.name)}</h1><div class="mut">${fmtDate(t.date)} · ${esc(t.time||'')} Uhr${t.location?' · '+esc(t.location):''} · ${esc(MODES[t.mode].n)}</div></div>
+ <button class="b" data-act="beamer">Beamer-Ansicht</button></div></section>
+ ${ch?`<section class="card" style="background:var(--red);color:#fff"><div class="big">🏆 ${esc(ch.name)}</div><div>Turniersieger · ${esc(ch.members.join(', '))}</div></section>`:''}
+ <section class="grid">
+  ${[['Teams',t.teams.length],['Spieler',players],['Spiele gespielt',`${done}/${pm.length}`],['Kosten',eur(cost)]].map(([l,v])=>`<div class="card"><div class="mut small">${l}</div><div class="big">${v}</div></div>`).join('')}
+ </section>
+ <section><div class="bar" style="width:${pm.length?Math.round(done/pm.length*100):0}%;min-width:4px"></div><div class="mut small" style="margin-top:6px">Turnierfortschritt ${pm.length?Math.round(done/pm.length*100):0} %</div></section>
+ <section><h2>Als Nächstes</h2>${next.length?`<div class="grid">${next.map(m=>matchCard(t,m)).join('')}</div>`:`<div class="empty">${t.teams.length<2?'Erst Teams anlegen.':pm.length?'Alle angesetzten Spiele sind gespielt.':'Noch kein Spielplan – unter „Auslosung & Spiele“ auslosen.'}<br><br>${guideBtn(t)}</div>`}</section>
+ ${pm.length?`<section><h2>Tabelle</h2>${tablesHTML(t,true)}</section>`:''}`;
+}
+function guideBtn(t){
+ if(t.teams.length<2)return `<button class="p" onclick="location.hash='teams'">Teams anlegen</button>`;
+ if(!t.matches.length)return `<button class="p" data-act="draw">Jetzt auslosen</button>`;
+ if(t.mode==='swiss'&&!prelim(t).filter(playable).some(m=>!m.done)&&swissRound(t)<t.settings.swissRounds)return `<button class="p" data-act="swiss">Runde ${swissRound(t)+1} auslosen</button>`;
+ if(prelimDone(t)&&!koMs(t).length&&(t.mode==='groups'||+t.settings.koTeams>=2))return `<button class="p" data-act="genko">K.-o.-Runde erstellen</button>`;
+ return '';
+}
+function matchCard(t,m){
+ const lbl=m.phase==='ko'?koName(t,m):m.group?`Gruppe ${m.group} · Spieltag ${m.round}`:`Runde ${m.round}`;
+ if(m.bye)return `<div class="card small">${lbl}: ${tdot(t,m.a||m.b)}<b>${tname(t,m.a||m.b)}</b> hat ein Freilos</div>`;
+ const can=m.a&&m.b,mx=+t.settings.cups+20;
+ const warn=m.done?'':(m.sa!=null&&m.sb!=null&&m.sa===m.sb)?`<div class="small" style="color:var(--redd)">Unentschieden gibt es nicht${t.settings.overtime!==false?' – Verlängerung spielen':''}.</div>`:'';
+ return `<div class="card" style="padding:14px${m.done?';opacity:.92':''}"><div class="row small mut" style="justify-content:space-between"><span>${lbl}</span><span>${m.table?'Tisch '+m.table:''} · #${m.order||'–'}</span></div>
+ <div style="display:grid;grid-template-columns:minmax(0,1fr) 64px 10px 64px minmax(0,1fr);gap:8px;align-items:center;margin-top:8px">
+  <div style="text-align:end;font-weight:${m.done&&m.sa>m.sb?800:600}">${tdot(t,m.a)}${tname(t,m.a)}</div>
+  <input type="number" inputmode="numeric" min="0" max="${mx}" aria-label="Becher Team 1" value="${m.sa??''}" data-ch="score" data-id="${m.id}" data-s="sa" ${can?'':'disabled'}>
+  <span>:</span>
+  <input type="number" inputmode="numeric" min="0" max="${mx}" aria-label="Becher Team 2" value="${m.sb??''}" data-ch="score" data-id="${m.id}" data-s="sb" ${can?'':'disabled'}>
+  <div style="font-weight:${m.done&&m.sb>m.sa?800:600}">${tdot(t,m.b)}${tname(t,m.b)}</div>
+ </div>
+ <div class="row small" style="margin-top:8px;justify-content:space-between;align-items:center">${t.settings.overtime!==false?`<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-ch="ot" data-id="${m.id}" ${m.ot?'checked':''} ${can?'':'disabled'}>Verlängerung</label>`:'<span></span>'}${m.done?'<span class="pill" style="background:var(--ok);color:#fff">fertig</span>':''}</div>${warn}</div>`;
+}
+function standTable(t,ids,ms,qual=0,qual2=0){
+ const {order,st}=rank(t,ids,ms);
+ return `<table class="stack"><thead><tr><th>#</th><th>Team</th><th class="n">Sp</th><th class="n">S</th><th class="n">S n.V.</th><th class="n">N n.V.</th><th class="n">N</th><th class="n">Becher</th><th class="n">Diff</th><th class="n">Pkt</th><th>Form</th></tr></thead><tbody>
+ ${order.map((id,i)=>{const x=st[id];return `<tr class="${i<qual?'q':i<qual+qual2?'q2':''}"><td>${i+1}</td><td>${tdot(t,id)}<b>${tname(t,id)}</b></td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.otw}</td><td class="n">${x.otl}</td><td class="n">${x.l}</td><td class="n">${x.f}:${x.a}</td><td class="n">${x.f-x.a>0?'+':''}${x.f-x.a}</td><td class="n"><b>${x.pts}</b></td><td>${x.form.slice(-5).map(f=>`<span class="pill" style="background:${f==='S'?'var(--ok)':'var(--red)'};color:#fff">${f}</span>`).join(' ')}</td></tr>`}).join('')}</tbody></table>`;
+}
+function tablesHTML(t,compact){
+ const ids=t.teams.map(x=>x.id),ms=prelim(t);
+ if(t.mode==='ko')return `<div class="empty">Im K.-o.-System gibt es keine Tabelle – siehe K.-o.-Runde.</div>`;
+ if(!ms.length)return `<div class="empty">Noch kein Spielplan.</div>`;
+ if(t.mode==='groups')return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,${compact?420:520}px),1fr))">${groupsOf(t).map(g=>`<div class="card"><h3>Gruppe ${g}</h3>${standTable(t,t.teams.filter(x=>x.group===g).map(x=>x.id),ms.filter(m=>m.group===g),+t.settings.advance)}</div>`).join('')}</div>`;
+ const q=+t.settings.koTeams||0;let P=1;while(P<q)P*=2;const byes=q>=2?P-q:0;
+ return `<div class="card">${standTable(t,ids,ms,byes,q-byes)}${q>=2?`<p class="small mut">${byes?`<span class="dot" style="background:var(--ok)"></span>Plätze 1–${byes}: direkt weiter (Freilos) · `:''}<span class="dot" style="background:var(--blue)"></span>Plätze ${byes+1}–${q}: ${byes?'Playoffs':'K.-o.-Runde'}</p>`:''}</div>`;
+}
+function vTable(t){
+ const s=t.settings;
+ return `<section><div class="row" style="justify-content:space-between;align-items:center"><h1>Tabelle</h1><div class="row">${pdfBtns([['tabelle','Tabelle als PDF'],['alles','Komplettbericht']])}</div></div><p class="mut">Sortierung: ${s.tb.filter(x=>x.on).map(x=>TBN[x.k]).join(' → ')}. Punkte: Sieg ${s.points.win}, Sieg n.V. ${s.points.otWin}, Niederlage n.V. ${s.points.otLoss}, Niederlage ${s.points.loss}. Ändern unter „Regeln & Wertung“.</p>${tablesHTML(t)}</section>`;
+}
+function vTeams(t){
+ const locked=t.matches.length>0,players=t.teams.reduce((s,x)=>s+x.members.length,0);
+ return `<section><h1>Teams</h1><p class="mut">${t.teams.length} Teams · ${players} Spieler. Töpfe sind optional: Bei der Gruppenauslosung kommt aus jedem Topf ein Team pro Gruppe (Setzliste wie in der Champions League).</p>
+ <form id="teamForm" class="card row" style="margin-bottom:18px">
+  <label style="flex:1 1 200px">Teamname<input id="tmName" required placeholder="z. B. Die Becherbrecher"></label>
+  <label style="flex:2 1 260px">Spieler (mit Komma getrennt)<input id="tmMem" placeholder="Anna, Ben"></label>
+  <button class="p" type="submit">Team hinzufügen</button>
+ </form>
+ <div class="row" style="margin-bottom:18px"><button class="sm" data-act="texp" ${t.teams.length?'':'disabled'}>Teams exportieren</button><button class="sm" data-act="timp" ${locked?'disabled':''}>Teams importieren …</button></div>
+ ${locked?'<p class="small mut">Der Spielplan steht bereits. Namen, Spieler, Farben und Startgeld lassen sich weiter ändern. Zum Hinzufügen oder Entfernen von Teams den Spielplan zurücksetzen.</p>':''}
+ ${t.teams.length?`<div class="scroll"><table><thead><tr><th>Farbe</th><th>Team</th><th>Spieler</th><th>Topf</th><th>Startgeld</th><th></th></tr></thead><tbody>
+ ${t.teams.map(x=>`<tr><td><input type="color" value="${esc(x.color)}" data-ch="team" data-id="${x.id}" data-k="color" aria-label="Teamfarbe" style="width:48px;padding:2px"></td>
+  <td><input value="${esc(x.name)}" data-ch="team" data-id="${x.id}" data-k="name" aria-label="Teamname" style="min-width:150px"></td>
+  <td><input value="${esc(x.members.join(', '))}" data-ch="team" data-id="${x.id}" data-k="members" aria-label="Spieler" style="min-width:180px"></td>
+  <td><select data-ch="team" data-id="${x.id}" data-k="pot" aria-label="Topf" style="width:auto" ${locked?'disabled':''}><option value="0">–</option>${[1,2,3,4].map(p=>`<option value="${p}"${+x.pot===p?' selected':''}>Topf ${p}</option>`).join('')}</select></td>
+  <td><label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink)"><input type="checkbox" data-ch="team" data-id="${x.id}" data-k="paid" ${x.paid?'checked':''}>bezahlt</label></td>
+  <td><button class="x" data-act="delteam" data-id="${x.id}" ${locked?'disabled':''} aria-label="Team löschen">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Noch keine Teams.</div>'}</section>`;
+}
+function vMatches(t){
+ const s=t.settings,pm=prelim(t);
+ const set=`<div class="card"><h3>Modus: ${esc(MODES[t.mode].n)}</h3><p class="small mut">${esc(MODES[t.mode].d)}</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))">
+  <label>Spielmodus<select data-f="mode" ${t.matches.length?'disabled':''}>${Object.entries(MODES).map(([k,v])=>`<option value="${k}"${t.mode===k?' selected':''}>${esc(v.n)}</option>`).join('')}</select></label>
+  ${t.mode==='groups'?numF('Anzahl Gruppen','settings.groups',s.groups,1,16)+numF('Weiter pro Gruppe','settings.advance',s.advance,1,8):''}
+  ${t.mode==='cl'?numF('Spiele pro Team','settings.mpt',s.mpt,1,30):''}
+  ${t.mode==='swiss'?numF('Anzahl Runden','settings.swissRounds',s.swissRounds,1,20):''}
+  ${t.mode==='groups'||t.mode==='league'?`<label>Hin- & Rückspiel<select data-f="settings.legs" data-num="1"><option value="1"${+s.legs===1?' selected':''}>nur Hinspiel</option><option value="2"${+s.legs===2?' selected':''}>Hin- und Rückspiel</option></select></label>`:''}
+  ${['cl','league','swiss'].includes(t.mode)?numF(t.mode==='league'?'K.-o.-Teilnehmer (0 = keine)':'K.-o.-Teilnehmer','settings.koTeams',s.koTeams,0,64):''}
+  ${numF('Anzahl Tische','settings.tables',s.tables,1,20)}
+  <label>Platzierungsspiele<select data-f="settings.placings">${[['none','keine'],['third','nur Spiel um Platz 3'],['all','alle Plätze ausspielen']].map(([v,n])=>`<option value="${v}"${plc(s)===v?' selected':''}>${n}</option>`).join('')}</select></label>
+  </div>${hint(t)}</div>`;
+ const actions=`<div class="row" style="margin:16px 0">${!t.matches.length?`<button class="p" data-act="draw" ${t.teams.length<2?'disabled':''}>Auslosen & Spielplan erstellen</button>`:''}
+  ${t.mode==='swiss'&&pm.length&&swissRound(t)<s.swissRounds?`<button class="p" data-act="swiss" ${pm.filter(playable).some(m=>!m.done)?'disabled':''}>Runde ${swissRound(t)+1} von ${s.swissRounds} auslosen</button>`:''}
+  ${pm.length&&(t.mode==='groups'||+s.koTeams>=2)?`<button class="b" data-act="genko" ${prelimDone(t)?'':'disabled'}>${koMs(t).length?'K.-o.-Runde neu erstellen':'K.-o.-Runde erstellen'}</button>`:''}
+  ${t.drawOrder&&t.matches.length?`<button data-act="showdraw">Auslosung ansehen</button>`:''}
+  ${t.matches.length?pdfBtns([['plan','Spielplan als PDF']]):''}
+  ${t.matches.length?`<button data-act="reset">Spielplan zurücksetzen</button>`:''}</div>`;
+ const secs=planSections(t).filter(([,ms])=>ms[0].phase!=='ko');
+ return `<section><h1>Auslosung & Spiele</h1>${set}${actions}
+ ${secs.map(([k,ms])=>`<h3 style="margin-top:22px">${k}</h3><div class="grid">${ms.map(m=>matchCard(t,m)).join('')}</div>`).join('')}
+ ${koMs(t).length?`<p style="margin-top:22px">Die K.-o.-Spiele tragt ihr unter <a href="#ko">K.-o.-Runde</a> ein.</p>`:''}</section>`;
+}
+function hint(t){
+ const n=t.teams.length,s=t.settings;let x='';
+ if(t.mode==='groups'&&n){const G=+s.groups,per=Math.ceil(n/G);x=`${n} Teams → ${G} Gruppen à ${Math.floor(n/G)}${n%G?'–'+per:''} Teams, ca. ${G*per*(per-1)/2*s.legs} Spiele. ${G*s.advance} Teams im K.-o.`}
+ if(t.mode==='league'&&n)x=`${n*(n-1)/2*s.legs} Spiele, jedes Team spielt ${(n-1)*s.legs}-mal.`;
+ if(t.mode==='cl'&&n){x=`${Math.floor(n*Math.min(s.mpt,n-1)/2)} Spiele in der Ligaphase.`+(n%2?' Ungerade Teamzahl: pro Runde hat ein Team spielfrei.':'');const q=+s.koTeams;if(q>=2){let P=1;while(P<q)P*=2;x+=` K.-o.: Top ${q}${P-q?`, Plätze 1–${P-q} mit Freilos`:''}.`}}
+ if(t.mode==='swiss'&&n)x=`${s.swissRounds} Runden à ${Math.floor(n/2)} Spiele.`;
+ if(t.mode==='ko'&&n){let P=1;while(P<n)P*=2;x=`${n} Teams → Baum mit ${P} Plätzen${P-n?`, ${P-n} Freilose`:''}.`}
+ return x?`<p class="small" style="margin:12px 0 0"><b>Planung:</b> ${x}</p>`:'';
+}
+const numF=(l,f,v,mn,mx)=>`<label>${l}<input type="number" min="${mn}" max="${mx}" value="${esc(v)}" data-f="${f}" data-num="1"></label>`;
+function vKO(t){
+ const ko=koMs(t);
+ if(!ko.length)return `<section><h1>K.-o.-Runde</h1><div class="empty">${t.mode==='ko'?'Noch nicht ausgelost.':'Die K.-o.-Runde wird erstellt, sobald die Vorrunde komplett ist.'}<br><br>${guideBtn(t)}</div></section>`;
+ const R=Math.max(...ko.map(m=>m.kr))+1,ch=t.champion&&team(t,t.champion);
+ return `<section><h1>K.-o.-Runde</h1>${ch?`<div class="card" style="background:var(--red);color:#fff;margin-bottom:18px"><div class="big">🏆 ${esc(ch.name)}</div>${esc(ch.members.join(', '))}</div>`:''}
+ <div class="scroll"><div style="display:grid;grid-template-columns:repeat(${R},minmax(300px,1fr));gap:16px;min-width:${R*316}px">
+ ${Array.from({length:R},(_,k)=>`<div><h3>${koName(t,ko.find(m=>m.kr===k&&!m.third&&!m.pl))}</h3><div style="display:grid;gap:12px">${ko.filter(m=>m.kr===k&&!(m.pl&&m.bye)).sort((a,b)=>(a.pl?.from||0)-(b.pl?.from||0)||(a.third?1:0)-(b.third?1:0)||a.slot-b.slot).map((m,i,a)=>{const lb=m.third||m.pl?koName(t,m):'';return (lb&&(!i||koName(t,a[i-1])!==lb)?`<h3 style="margin-top:12px">${lb}</h3>`:'')+matchCard(t,m)}).join('')}</div></div>`).join('')}
+ </div></div></section>`;
+}
+function vRules(t){
+ const s=t.settings,P=s.points;
+ return `<section><h1>Regeln & Wertung</h1><div class="grid">
+ <div class="card"><h3>Turnierdaten</h3><div style="display:grid;gap:10px">
+  <label>Name<input value="${esc(t.name)}" data-f="name"></label>
+  <div class="row"><label style="flex:1">Datum<input type="date" value="${esc(t.date)}" data-f="date"></label><label style="flex:1">Beginn<input type="time" value="${esc(t.time)}" data-f="time"></label></div>
+  <label>Ort<input value="${esc(t.location)}" data-f="location" placeholder="z. B. Garage bei Ben"></label>
+  <label>Becher pro Seite<select data-f="settings.cups" data-num="1">${[6,10].map(c=>`<option${+s.cups===c?' selected':''}>${c}</option>`).join('')}</select></label>
+  <label>Verlängerung bei Gleichstand<select data-f="settings.overtime" data-bool="1"><option value="1"${s.overtime!==false?' selected':''}>an</option><option value="0"${s.overtime===false?' selected':''}>aus</option></select></label></div></div>
+ <div class="card"><h3>Punktesystem</h3><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+  ${numF('Sieg','settings.points.win',P.win,0,10)}${s.overtime!==false?numF('Sieg n. Verlängerung','settings.points.otWin',P.otWin,0,10)+numF('Niederlage n. Verl.','settings.points.otLoss',P.otLoss,0,10):''}${numF('Niederlage','settings.points.loss',P.loss,0,10)}</div>
+  <div class="row" style="margin-top:12px"><button class="sm" data-act="pts" data-v="3,2,1,0">3-2-1-0 (Eishockey)</button><button class="sm" data-act="pts" data-v="2,2,0,0">2-0 (Sieg zählt)</button><button class="sm" data-act="pts" data-v="1,1,0,0">1-0</button></div></div>
+ <div class="card"><h3>Tiebreaker bei Punktgleichheit</h3><p class="small mut">Reihenfolge per Pfeil ändern, Kriterien an- oder abwählen. Direkter Vergleich wertet nur die Spiele der punktgleichen Teams untereinander. Das Los ist immer der letzte Schritt.</p>
+  ${s.tb.map((x,i)=>`<div class="row" style="align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-ch="tb" data-i="${i}" ${x.on?'checked':''} aria-label="${TBN[x.k]} aktiv"><span style="flex:1">${i+1}. ${TBN[x.k]}</span><button class="x" data-act="tbmv" data-i="${i}" data-d="-1" aria-label="nach oben" ${i?'':'disabled'}>↑</button><button class="x" data-act="tbmv" data-i="${i}" data-d="1" aria-label="nach unten" ${i<s.tb.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>
+ </div></section>
+ <section><h2>Hausregeln</h2><p class="mut">Frei editierbar – wird beim Verlassen des Feldes gespeichert.</p><textarea rows="20" data-f="rules" style="font-size:15px;line-height:1.5">${esc(t.rules)}</textarea>
+ <div class="row" style="margin-top:10px"><button data-act="copyrules">Regeln kopieren (für den Gruppenchat)</button><button data-act="resetrules">Standardregeln wiederherstellen</button></div></section>`;
+}
+function vCosts(t){
+ const total=t.costs.reduce((s,c)=>s+(+c.qty||0)*(+c.price||0),0),players=t.teams.reduce((s,x)=>s+x.members.length,0)||0,nT=t.teams.length;
+ const fee=+t.settings.entryFee||0,inc=t.teams.filter(x=>x.paid).length*fee,open=t.teams.filter(x=>!x.paid);
+ const byCat={};t.costs.forEach(c=>byCat[c.cat]=(byCat[c.cat]||0)+(+c.qty||0)*(+c.price||0));const mx=Math.max(1,...Object.values(byCat));
+ const byPayer={};t.costs.forEach(c=>{const p=(c.payer||'').trim()||'ohne Angabe';byPayer[p]=(byPayer[p]||0)+(+c.qty||0)*(+c.price||0)});
+ const names=t.teams.flatMap(x=>x.members);
+ return `<section><h1>Kosten</h1><div class="grid">
+  ${[['Gesamtkosten',eur(total)],['pro Team',nT?eur(total/nT):'–'],['pro Person',players?eur(total/players):'–'],['Startgeld eingenommen',eur(inc)],['Saldo',eur(inc-total)]].map(([l,v],i)=>`<div class="card"${i===4?` style="background:${inc-total>=0?'var(--ok)':'var(--red)'};color:#fff"`:''}><div class="small" style="opacity:.8">${l}</div><div class="big">${v}</div></div>`).join('')}
+ </div></section>
+ <section><form id="costForm" class="card row"><label style="flex:2 1 180px">Posten<input id="cItem" required placeholder="z. B. Kasten Bier"></label>
+  <label style="flex:1 1 150px">Kategorie<select id="cCat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>
+  <label style="flex:0 1 90px">Menge<input id="cQty" type="number" min="0" step="any" value="1"></label>
+  <label style="flex:0 1 120px">Preis/Stück €<input id="cPrice" type="number" min="0" step="0.01" required></label>
+  <label style="flex:1 1 140px">Bezahlt von<input id="cPayer" list="plist" placeholder="Name"></label>
+  <button class="p" type="submit">Hinzufügen</button></form><datalist id="plist">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></section>
+ <section>${t.costs.length?`<table class="stack"><thead><tr><th>Posten</th><th>Kategorie</th><th class="n">Menge</th><th class="n">Preis</th><th class="n">Summe</th><th>Bezahlt von</th><th></th></tr></thead><tbody>
+ ${t.costs.map(c=>`<tr><td><input value="${esc(c.item)}" data-ch="cost" data-id="${c.id}" data-k="item" aria-label="Posten"></td><td><select data-ch="cost" data-id="${c.id}" data-k="cat" aria-label="Kategorie">${CATS.map(k=>`<option${c.cat===k?' selected':''}>${k}</option>`).join('')}</select></td>
+ <td class="n"><input type="number" min="0" step="any" value="${esc(c.qty)}" data-ch="cost" data-id="${c.id}" data-k="qty" style="width:80px" aria-label="Menge"></td><td class="n"><input type="number" min="0" step="0.01" value="${esc(c.price)}" data-ch="cost" data-id="${c.id}" data-k="price" style="width:100px" aria-label="Preis"></td>
+ <td class="n"><b>${eur((+c.qty||0)*(+c.price||0))}</b></td><td><input value="${esc(c.payer)}" list="plist" data-ch="cost" data-id="${c.id}" data-k="payer" aria-label="Bezahlt von"></td><td><button class="x" data-act="delcost" data-id="${c.id}" aria-label="Posten löschen">✕</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Noch keine Kosten erfasst.</div>'}</section>
+ <section class="grid">
+  <div class="card"><h3>Nach Kategorie</h3>${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div class="row small" style="justify-content:space-between"><span>${esc(k)}</span><b>${eur(v)}</b></div><div class="bar" style="width:${v/mx*100}%"></div></div>`).join('')||'<p class="mut">–</p>'}</div>
+  <div class="card"><h3>Auslagen erstatten</h3><p class="small mut">Wer hat was vorgestreckt?</p><table><tbody>${Object.entries(byPayer).map(([p,v])=>`<tr><td>${esc(p)}</td><td class="n"><b>${eur(v)}</b></td></tr>`).join('')||'<tr><td class="mut">–</td></tr>'}</tbody></table></div>
+  <div class="card"><h3>Startgeld</h3><div style="display:grid;gap:10px">${numF('Startgeld pro Team (€)','settings.entryFee',fee,0,1000)}
+   <p class="small">Kostendeckend wären <b>${nT?eur(Math.ceil(total/nT*2)/2):'–'}</b> pro Team${players?` bzw. <b>${eur(Math.ceil(total/players*2)/2)}</b> pro Person`:''}.</p>
+   <p class="small">${open.length?`Offen (${open.length}): ${open.map(x=>esc(x.name)).join(', ')}`:'Alle Teams haben bezahlt.'}</p></div></div>
+ </section>`;
+}
+function vOrga(t){
+ const s=t.settings,n=t.teams.length,games=t.matches.filter(playable).length||(n?Math.round(n*(n-1)/4):0),tables=+s.tables,c=+s.cups;
+ const beer=games*2*c*(+s.fill||0.1);
+ const done=t.tasks.filter(x=>x.done).length;
+ return `<section><h1>Organisation</h1><div class="grid">
+ <div class="card"><h3>Checkliste <span class="pill">${done}/${t.tasks.length}</span></h3>
+  <form id="taskForm" class="row" style="margin-bottom:10px"><input id="tkText" placeholder="Neue Aufgabe" required style="flex:2 1 160px"><input id="tkWho" placeholder="Wer?" style="flex:1 1 90px"><button class="p sm" type="submit">+</button></form>
+  ${t.tasks.map(x=>`<div class="row" style="align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-ch="task" data-id="${x.id}" ${x.done?'checked':''} aria-label="erledigt"><span style="flex:1;${x.done?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.text)}${x.who?` <span class="pill">${esc(x.who)}</span>`:''}</span><button class="x" data-act="deltask" data-id="${x.id}" aria-label="Aufgabe löschen">✕</button></div>`).join('')}
+  ${t.tasks.length?'':`<button data-act="tasks0">Standard-Checkliste einfügen</button>`}</div>
+ <div class="card"><h3>Einkaufsrechner</h3><p class="small mut">Basis: ${games} Spiele, ${tables} Tische, ${c} Becher pro Seite.</p>
+  ${numF('Bier pro Becher (Liter)','settings.fill',s.fill||0.1,0,1)}
+  <table style="margin-top:12px"><tbody>
+   <tr><td>Bier (Obergrenze, alle Becher voll)</td><td class="n"><b>${beer.toFixed(1)} l</b> ≈ ${Math.ceil(beer/10)} Kästen à 20×0,5 l</td></tr>
+   <tr><td>Spielbecher (Tische × 2 × Becher + 50 % Reserve)</td><td class="n"><b>${Math.ceil(tables*2*c*1.5)}</b></td></tr>
+   <tr><td>Wasserbecher zum Ballwaschen</td><td class="n"><b>${tables*2}</b></td></tr>
+   <tr><td>Tischtennisbälle (4 pro Tisch + Reserve)</td><td class="n"><b>${tables*4+6}</b></td></tr>
+   <tr><td>Geschätzte Dauer (ca. 15 Min. pro Spiel)</td><td class="n"><b>${tables?Math.ceil(games/tables*15/60*10)/10:'–'} h</b></td></tr>
+  </tbody></table></div>
+ <div class="card"><h3>Notizen</h3><textarea rows="12" data-f="notes" placeholder="Anfahrt, WLAN, Musikwünsche, Absprachen …">${esc(t.notes)}</textarea></div>
+ </div></section>`;
+}
+function vStats(t){
+ const ids=t.teams.map(x=>x.id),ms=t.matches.filter(m=>playable(m)&&m.done),st=stats(t,ids,ms),arr=Object.values(st).filter(x=>x.p);
+ const best=(f,d=1)=>arr.slice().sort((a,b)=>d*(f(b)-f(a)))[0];
+ const big=ms.slice().sort((a,b)=>Math.abs(b.sa-b.sb)-Math.abs(a.sa-a.sb))[0];
+ const cups=ms.reduce((s,m)=>s+m.sa+m.sb,0);
+ const hl=arr.length?[['Bester Angriff',best(x=>x.f/x.p),x=>(x.f/x.p).toFixed(1)+' Becher/Spiel'],['Beste Abwehr',best(x=>x.a/x.p,-1),x=>(x.a/x.p).toFixed(1)+' Gegentreffer/Spiel'],['Beste Siegquote',best(x=>(x.w+x.otw)/x.p),x=>Math.round((x.w+x.otw)/x.p*100)+' %']]:[];
+ return `<section><h1>Statistik</h1><div class="grid">
+  <div class="card"><div class="mut small">Gespielte Spiele</div><div class="big">${ms.length}</div></div>
+  <div class="card"><div class="mut small">Getroffene Becher</div><div class="big">${cups}</div></div>
+  <div class="card"><div class="mut small">Verlängerungen</div><div class="big">${ms.filter(m=>isOT(t,m)).length}</div></div>
+  ${big?`<div class="card"><div class="mut small">Höchster Sieg</div><div class="big">${Math.max(big.sa,big.sb)}:${Math.min(big.sa,big.sb)}</div><div class="small">${tname(t,winner(big))} gegen ${tname(t,loser(big))}</div></div>`:''}
+ </div></section>
+ ${hl.length?`<section class="grid">${hl.map(([l,x,f])=>`<div class="card"><div class="mut small">${l}</div><h3 style="margin:.3em 0">${tdot(t,x.id)}${tname(t,x.id)}</h3><div>${f(x)}</div></div>`).join('')}</section>`:''}
+ <section><h2>Alle Teams (inkl. K.-o.)</h2>${arr.length?`<table class="stack"><thead><tr><th>Team</th><th class="n">Spiele</th><th class="n">Siege</th><th class="n">Niederl.</th><th class="n">Becher +</th><th class="n">Becher −</th><th class="n">Ø Becher</th><th>Siegquote</th></tr></thead><tbody>
+ ${arr.sort((a,b)=>(b.w+b.otw)/b.p-(a.w+a.otw)/a.p||(b.f-b.a)-(a.f-a.a)).map(x=>`<tr><td>${tdot(t,x.id)}<b>${tname(t,x.id)}</b></td><td class="n">${x.p}</td><td class="n">${x.w+x.otw}</td><td class="n">${x.l+x.otl}</td><td class="n">${x.f}</td><td class="n">${x.a}</td><td class="n">${(x.f/x.p).toFixed(1)}</td><td><div class="bar" style="width:${Math.round((x.w+x.otw)/x.p*100)}%;min-width:3px;background:var(--blue)"></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Noch keine Ergebnisse.</div>'}</section>`;
+}
+function vData(t){
+ return `<section><h1>Daten & Backup</h1><div class="grid">
+ <div class="card"><h3>Wo liegen die Daten?</h3><p>${backend?.kind==='api'?'Alle Turniere liegen in deiner PostgreSQL-Datenbank (Docker-Volume). Sie bleiben erhalten, auch wenn Container oder App gelöscht werden – solange das Volume bleibt.':backend?.kind==='db'?'Alle Turniere werden automatisch in der Datenbank dieses Artifacts gespeichert und sind auf jedem Gerät verfügbar, auf dem du angemeldet bist.':'Aktuell nur im Speicher dieses Browsers. Exportiere regelmäßig ein Backup.'}</p><p class="small mut">Für eine dauerhafte, eigene Sicherung: JSON exportieren. Die Datei lässt sich hier jederzeit wieder importieren – oder später in eine lokale Datenbank (z. B. PostgreSQL in Docker oder SQLite) übernehmen.</p></div>
+ <div class="card"><h3>PDF</h3><div style="display:grid;gap:10px">${pdfBtns([['alles','Komplettbericht (Spielplan + Tabelle)'],['plan','Nur Spielplan'],['tabelle','Nur Tabelle']])}</div></div>
+ <div class="card"><h3>Export</h3><div style="display:grid;gap:10px">
+  <button class="p" data-act="exp" data-all="0">Dieses Turnier als JSON speichern</button>
+  <button data-act="exp" data-all="1">Alle Turniere als JSON speichern</button>
+  <button data-act="copyjson">JSON in die Zwischenablage</button>
+  <button data-act="copycsv">Tabelle als CSV kopieren</button></div></div>
+ <div class="card"><h3>Import</h3><p class="small mut">JSON-Datei eines Exports wählen. Vorhandene Turniere mit gleicher ID werden aktualisiert.</p><button data-act="imp">Datei importieren …</button>
+  <h3 style="margin-top:18px">Gefahrenzone</h3><button data-act="del" data-id="${esc(t.id)}">Dieses Turnier löschen</button></div>
+ </div></section>`;
+}
+function vBeamer(t){
+ if(!t)return '';
+ const next=t.matches.filter(m=>playable(m)&&!m.done).sort((a,b)=>a.order-b.order).slice(0,6),ch=t.champion&&team(t,t.champion);
+ const ko=koMs(t).filter(m=>playable(m)&&m.done).slice(-4);
+ return `<div class="row" style="justify-content:space-between;align-items:center"><h1>${esc(t.name)}</h1><button data-act="beamerx" style="background:#fff;color:#111">Schließen</button></div>
+ ${ch?`<div class="card" style="background:var(--red);margin-bottom:20px"><div class="big" style="font-size:clamp(36px,6vw,72px)">🏆 ${esc(ch.name)}</div></div>`:''}
+ <div style="display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))">
+ <div>${t.mode!=='ko'&&prelim(t).length?tablesHTML(t,true):''}</div>
+ <div><h2 style="color:#fff">Als Nächstes</h2>${next.map(m=>`<div class="card" style="margin-bottom:10px;font-size:clamp(18px,2vw,26px)"><span class="mut">Tisch ${m.table||'–'}</span><br><b>${tname(t,m.a)}</b> vs <b>${tname(t,m.b)}</b></div>`).join('')||'<p>Keine offenen Spiele.</p>'}
+ ${ko.length?`<h2 style="color:#fff;margin-top:20px">Letzte K.-o.-Ergebnisse</h2>${ko.map(m=>`<div style="font-size:20px">${koName(t,m)}: ${tname(t,m.a)} ${m.sa}:${m.sb} ${tname(t,m.b)}</div>`).join('')}`:''}</div></div>`;
+}
+
+
+/* ---------- PDF-Export (jsPDF + AutoTable, erst beim ersten Export geladen) ---------- */
+const LIBS=API?['vendor/jspdf.umd.min.js','vendor/jspdf.plugin.autotable.min.js']:['https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js'];
+let pdfLib=null;
+function loadPdf(){
+ if(!pdfLib){pdfLib=LIBS.reduce((p,src)=>p.then(()=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Konnte '+src+' nicht laden'));document.head.appendChild(s)})),Promise.resolve()).then(()=>{if(!window.jspdf?.jsPDF||!window.autoTable)throw new Error('PDF-Bibliothek nicht verfügbar');return window.jspdf.jsPDF});
+  pdfLib.catch(()=>{pdfLib=null})}
+ return pdfLib;
+}
+const fileSlug=s=>String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'-').replace(/^-|-$/g,'')||'turnier';
+/* Spiele nach Runde/Spieltag gruppieren – gemeinsam für Ansicht und PDF. */
+function planSections(t){
+ const out=[],idx={};
+ for(const m of prelim(t).slice().sort((a,b)=>(a.round||0)-(b.round||0)||(a.bye?1:0)-(b.bye?1:0)||(a.order||0)-(b.order||0))){
+  const k=m.group?`Spieltag ${m.round}`:`Runde ${m.round}`;if(!(k in idx)){idx[k]=out.length;out.push([k,[]])}out[idx[k]][1].push(m)}
+ const ko=koMs(t);
+ if(ko.length){const R=Math.max(...ko.map(m=>m.kr));for(let k=0;k<=R;k++){const ms=ko.filter(m=>m.kr===k&&!m.third&&!m.pl&&!m.bye).sort((a,b)=>a.slot-b.slot);if(ms.length)out.push([koName(t,ms[0]),ms]);
+  for(const m of ko.filter(m=>m.kr===k&&(m.third||m.pl)&&!m.bye).sort((a,b)=>(a.pl?.from||3)-(b.pl?.from||3)||a.slot-b.slot)){const n=koName(t,m),l=out[out.length-1];if(l&&l[0]===n)l[1].push(m);else out.push([n,[m]])}}}
+ return out;
+}
+async function makePdf(t,kind){
+ const jsPDF=await loadPdf();
+ const doc=new jsPDF({unit:'mm',format:'a4'}),RED=[215,38,61],BLUE=[30,95,168],GREEN=[29,122,70];
+ const N=id=>id?(team(t,id)?.name||'?'):'offen';
+ let y=0;
+ const header=title=>{doc.setFillColor(...RED);doc.rect(0,0,210,30,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(t.name,14,14);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text([title,fmtDate(t.date),t.time?t.time+' Uhr':'',t.location].filter(Boolean).join('  ·  '),14,23);doc.setTextColor(23,18,15);y=40};
+ const h2=txt=>{if(y>255){doc.addPage();y=18}doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(txt,14,y);doc.setFont('helvetica','normal');y+=3};
+ const line=(txt,size=10)=>{if(y>275){doc.addPage();y=18}doc.setFontSize(size);const l=doc.splitTextToSize(txt,182);doc.text(l,14,y);y+=l.length*size*0.42+2};
+ const table=(head,body,opts={})=>{window.autoTable(doc,{startY:y,head:[head],body,theme:'grid',headStyles:{fillColor:RED,textColor:255},styles:{fontSize:9,cellPadding:1.8,lineColor:[220,212,208]},margin:{left:14,right:14},...opts});y=doc.lastAutoTable.finalY+8};
+ if(kind!=='tabelle'){
+  header('Spielplan');line(MODES[t.mode].n+`  ·  ${t.settings.cups} Becher  ·  ${t.settings.tables} Tisch(e)`);y+=2;
+  const secs=planSections(t);
+  if(!secs.length)line('Noch nicht ausgelost.');
+  for(const[label,ms]of secs){h2(label);
+   table(['#','Tisch','Team 1','Ergebnis','Team 2'],ms.map(m=>m.bye?['','',N(m.a||m.b),'Freilos','']:[m.order||'',m.table||'',(m.group?`[${m.group}] `:'')+N(m.a),m.done?`${m.sa} : ${m.sb}${isOT(t,m)?' n.V.':''}`:'____ : ____',N(m.b)]),
+    {columnStyles:{0:{cellWidth:10,halign:'right'},1:{cellWidth:13,halign:'center'},2:{cellWidth:64},3:{cellWidth:30,halign:'center',fontStyle:'bold'},4:{cellWidth:65}}})}
+ }
+ if(kind!=='plan'){
+  if(kind==='alles')doc.addPage();
+  header('Tabelle');
+  const ch=t.champion&&team(t,t.champion);
+  if(ch){doc.setFillColor(...GREEN);doc.roundedRect(14,y-5,182,12,2,2,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(`Turniersieger: ${ch.name}${ch.members.length?' ('+ch.members.join(', ')+')':''}`,18,y+2.5);doc.setTextColor(23,18,15);doc.setFont('helvetica','normal');y+=16}
+  const s=t.settings;
+  const std=(ids,ms,q1,q2)=>{const{order,st}=rank(t,ids,ms);table(['Pl.','Team','Spieler','Sp','S','S n.V.','N n.V.','N','Becher','Diff','Pkt'],
+   order.map((id,i)=>{const x=st[id];return[i+1,N(id),(team(t,id)?.members||[]).join(', '),x.p,x.w,x.otw,x.otl,x.l,`${x.f}:${x.a}`,(x.f-x.a>0?'+':'')+(x.f-x.a),x.pts]}),
+   {columnStyles:{0:{cellWidth:9,halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'},8:{halign:'right'},9:{halign:'right'},10:{halign:'right',fontStyle:'bold'}},
+    didParseCell:d=>{if(d.section==='body'&&d.column.index===0){if(d.row.index<q1)d.cell.styles.fillColor=[214,240,224];else if(d.row.index<q1+q2)d.cell.styles.fillColor=[219,232,247]}}})};
+  if(t.mode==='ko')line('K.-o.-System ohne Tabelle – Ergebnisse siehe unten.');
+  else if(!prelim(t).length)line('Noch kein Spielplan.');
+  else if(t.mode==='groups')groupsOf(t).forEach(g=>{h2('Gruppe '+g);std(t.teams.filter(x=>x.group===g).map(x=>x.id),prelim(t).filter(m=>m.group===g),+s.advance,0)});
+  else{const q=+s.koTeams||0;let P=1;while(P<q)P*=2;const by=q>=2?P-q:0;h2('Gesamttabelle');std(t.teams.map(x=>x.id),prelim(t),by,q-by)}
+  const ko=koMs(t).filter(m=>!m.bye);
+  if(ko.length){h2('K.-o.-Runde');table(['Runde','Team 1','Ergebnis','Team 2','Sieger'],ko.filter(m=>!(m.pl&&m.bye)).sort((a,b)=>a.kr-b.kr||(a.pl?.from||0)-(b.pl?.from||0)||a.slot-b.slot).map(m=>[koName(t,m),N(m.a),m.done?`${m.sa} : ${m.sb}${isOT(t,m)?' n.V.':''}`:'–',N(m.b),m.done?N(winner(m)):'']),{columnStyles:{2:{halign:'center',fontStyle:'bold'}}})}
+  line(`Wertung: Sieg ${s.points.win}, Sieg n.V. ${s.points.otWin}, Niederlage n.V. ${s.points.otLoss}, Niederlage ${s.points.loss} Punkte. Bei Gleichstand: ${s.tb.filter(x=>x.on).map(x=>TBN[x.k]).join(' > ')}.`,8);
+ }
+ const n=doc.getNumberOfPages(),stamp=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
+ for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text(`${t.name}  ·  erstellt ${stamp}`,14,290);doc.text(`Seite ${i}/${n}`,196,290,{align:'right'})}
+ await saveFile(`${fileSlug(t.name)}-${{plan:'spielplan',tabelle:'tabelle',alles:'bericht'}[kind]}.pdf`,doc.output('blob'));
+}
+const pdfBtns=(kinds)=>kinds.map(([k,l],i)=>`<button class="${i?'':'b'}" data-act="pdf" data-k="${k}">${l}</button>`).join('');
+
+/* ---------- Dialoge ---------- */
+function modal(html){$('#modalBox').innerHTML=html;$('#modal').hidden=false}
+function closeModal(){$('#modal').hidden=true}
+let pending=null;
+function ask(text,yes,label='Ja, fortfahren'){pending=yes;modal(`<h3>Bitte bestätigen</h3><p>${text}</p><div class="row"><button class="p" data-act="yes">${label}</button><button data-act="no">Abbrechen</button></div>`)}
+function toast(msg){modal(`<p>${msg}</p><button class="p" data-act="no">OK</button>`)}
+function showDraw(t){
+ let html='',i=0;const d=()=>`style="animation-delay:${(i++)*0.35}s"`;
+ if(t.mode==='groups'){html=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))">${groupsOf(t).map(g=>`<div class="card"><h3>Gruppe ${g}</h3></div>`).join('')}</div>`;
+  const cols={};groupsOf(t).forEach(g=>cols[g]=[]);(t.drawOrder||[]).forEach(id=>{const x=team(t,id);if(x&&cols[x.group])cols[x.group].push(`<div class="drawItem" ${d()}>${tdot(t,id)}<b>${esc(x.name)}</b></div>`)});
+  html=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))">${groupsOf(t).map(g=>`<div class="card"><h3>Gruppe ${g}</h3>${cols[g].join('')}</div>`).join('')}</div>`;
+ }else{
+  const first=t.matches.filter(m=>(m.phase==='ko'?m.kr===0:m.round===1));
+  html=first.map(m=>`<div class="drawItem card" ${d()} style="margin-bottom:8px;animation-delay:${(i-1)*0.35}s">${m.bye?`${tname(t,m.a||m.b)} – Freilos`:`${tdot(t,m.a)}<b>${tname(t,m.a)}</b> vs ${tdot(t,m.b)}<b>${tname(t,m.b)}</b>`}</div>`).join('');
+ }
+ modal(`<h2>Auslosung</h2><p class="mut">${esc(MODES[t.mode].n)}</p>${html}<div class="row" style="margin-top:16px"><button class="p" data-act="no">Los geht's</button></div>`);
+}
+
+/* ---------- Aktionen ---------- */
+const getPath=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+const setPath=(o,p,v)=>{const ks=p.split('.');const last=ks.pop();ks.reduce((a,k)=>a[k],o)[last]=v};
+const act={
+ home:()=>{},
+ open:b=>{S.cur=b.dataset.id;saveLocal();go('uebersicht')},
+ dup:b=>{const src=S.list[b.dataset.id];const n=newT({name:src.name+' (Kopie)',mode:src.mode,cups:src.settings.cups});n.settings=JSON.parse(JSON.stringify(src.settings));n.rules=src.rules;n.teams=src.teams.map(x=>({...x,id:uid(),group:null,paid:false,members:[...x.members]}));n.tasks=src.tasks.map(x=>({...x,id:uid(),done:false}));S.list[n.id]=n;S.cur=n.id;persist(n);go('teams')},
+ del:b=>{const x=S.list[b.dataset.id];ask(`Turnier „${esc(x.name)}“ mit allen Spielständen und Kosten endgültig löschen? Das lässt sich nicht rückgängig machen.`,()=>{removeT(x.id);go('start')},'Endgültig löschen')},
+ demo:()=>{const t=newT({name:'Demo Cup',mode:'groups',cups:10});const N=['Becherbrecher','Pong Kong','Ballermänner','Cup Cakes','Die Zielwasser','Splash Brothers','Bounce Bros','Rackattack'],P=['Anna','Ben','Clara','David','Emma','Finn','Greta','Hannes','Ida','Jonas','Klara','Leon','Mia','Noah','Olga','Paul'];
+  t.teams=N.map((n,i)=>({id:uid(),name:n,members:[P[i*2],P[i*2+1]],color:COLORS[i%COLORS.length],pot:i<4?1:2,paid:i%3!==0}));
+  t.costs=[['Kasten Bier',4,16.99,'Getränke','Jonas'],['Partybecher rot (50 Stk.)',2,6.49,'Becher','Anna'],['Tischtennisbälle (24 Stk.)',1,8.99,'Bälle','Jonas'],['Pizza',6,8.5,'Essen','Ben'],['Pokal',1,14.9,'Preise & Pokal','Clara']].map(([item,qty,price,cat,payer])=>({id:uid(),item,qty,price,cat,payer}));
+  t.tasks=TASKS0.map((x,i)=>({id:uid(),text:x,done:i<3,who:''}));t.location='Demo-Daten';
+  S.list[t.id]=t;S.cur=t.id;persist(t);go('teams')},
+ draw:()=>{const t=T();const err=genPrelim(t);if(err)return toast(err);persist();if(t.mode==='ko')go('ko');else render();showDraw(t)},
+ showdraw:()=>showDraw(T()),
+ swiss:()=>{const t=T();nextSwiss(t);persist();render()},
+ genko:()=>{const t=T();const doit=()=>{const e=genKO(t);if(e)return toast(e);persist();go('ko')};koMs(t).length?ask('Die K.-o.-Runde wird neu erstellt, eingetragene K.-o.-Ergebnisse gehen verloren.',doit):doit()},
+ reset:()=>ask('Spielplan und alle eingetragenen Ergebnisse dieses Turniers löschen? Teams, Regeln und Kosten bleiben erhalten.',()=>{const t=T();t.matches=[];t.champion=null;t.drawOrder=null;t.teams.forEach(x=>x.group=null);persist();render()},'Spielplan löschen'),
+ delteam:b=>{const t=T();t.teams=t.teams.filter(x=>x.id!==b.dataset.id);persist();render()},
+ delcost:b=>{const t=T();t.costs=t.costs.filter(x=>x.id!==b.dataset.id);persist();render()},
+ deltask:b=>{const t=T();t.tasks=t.tasks.filter(x=>x.id!==b.dataset.id);persist();render()},
+ tasks0:()=>{const t=T();t.tasks=TASKS0.map(x=>({id:uid(),text:x,done:false,who:''}));persist();render()},
+ tbmv:b=>{const t=T(),i=+b.dataset.i,j=i+ +b.dataset.d,a=t.settings.tb;[a[i],a[j]]=[a[j],a[i]];resolveKO(t);persist();render()},
+ pts:b=>{const t=T(),[w,ow,ol,l]=b.dataset.v.split(',').map(Number);t.settings.points={win:w,otWin:ow,otLoss:ol,loss:l};persist();render()},
+ copyrules:b=>copy(T().rules,b),
+ resetrules:()=>ask('Hausregeln auf den Standardtext zurücksetzen?',()=>{const t=T();t.rules=RULES0.replace('{cups}',t.settings.cups);persist();render()}),
+ beamer:()=>{const el=$('#beamer');el.hidden=false;el.innerHTML=vBeamer(T());try{el.requestFullscreen?.().catch(()=>{})}catch(e){}},
+ beamerx:()=>{$('#beamer').hidden=true;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}},
+ exp:async b=>{const all=b.dataset.all==='1',t=T();const data=JSON.stringify({app:'bierpong',version:1,exported:new Date().toISOString(),tournaments:all?Object.values(S.list):[t]},null,2);
+  const fn=(all?'bierpong-alle-turniere':'bierpong-'+fileSlug(t.name))+'-'+today()+'.json';
+  try{await saveFile(fn,data)}catch(e){toast(e.code==='declined'?'Download abgebrochen.':'Download ist hier nicht verfügbar – nutze „JSON in die Zwischenablage“.')}},
+ pdf:async b=>{const old=b.textContent;b.disabled=true;b.textContent='PDF wird erstellt …';
+  try{await makePdf(T(),b.dataset.k)}catch(e){console.warn(e);if(e.code!=='declined')toast(e.code?'Download ist in dieser Ansicht nicht verfügbar.':'PDF konnte nicht erstellt werden: '+esc(e.message))}
+  finally{b.disabled=false;b.textContent=old}},
+ copyjson:b=>copy(JSON.stringify({app:'bierpong',version:1,tournaments:Object.values(S.list)},null,2),b),
+ copycsv:b=>{const t=T(),{order,st}=rank(t,t.teams.map(x=>x.id),prelim(t));copy(['Platz;Team;Spieler;Spiele;Punkte;Becher;Gegenbecher;Differenz',...order.map((id,i)=>{const x=st[id],tm=team(t,id);return [i+1,tm.name,tm.members.join(', '),x.p,x.pts,x.f,x.a,x.f-x.a].join(';')})].join('\n'),b)},
+ imp:()=>$('#fileIn').click(),
+ texp:async()=>{const t=T(),data=JSON.stringify({app:'bierpong-teams',version:1,exported:new Date().toISOString(),teams:t.teams.map(({name,members,color})=>({name,members,color}))},null,2);
+  try{await saveFile('bierpong-teams-'+fileSlug(t.name)+'-'+today()+'.json',data)}catch(e){toast(e.code==='declined'?'Download abgebrochen.':'Download ist hier nicht verfügbar.')}},
+ timp:()=>$('#teamIn').click(),
+ yes:()=>{closeModal();const f=pending;pending=null;f&&f()},
+ no:()=>{closeModal();pending=null}
+};
+function copy(text,b){const old=b.textContent;navigator.clipboard?.writeText(text).then(()=>{b.textContent='Kopiert ✓';setTimeout(()=>b.textContent=old,1500)}).catch(()=>toast('Kopieren wurde vom Browser blockiert.'))}
+const chg={
+ score:el=>{const t=T(),m=t.matches.find(x=>x.id===el.dataset.id);const v=el.value===''?null:Math.max(0,parseInt(el.value,10));m[el.dataset.s]=Number.isFinite(v)?v:null;
+  m.done=m.sa!=null&&m.sb!=null&&m.sa!==m.sb;resolveKO(t);persist();render();
+  const nx=el.dataset.s==='sa'&&m.sb==null?document.querySelector(`[data-id="${m.id}"][data-s="sb"]`):null;nx?.focus()},
+ ot:el=>{const t=T(),m=t.matches.find(x=>x.id===el.dataset.id);m.ot=el.checked;persist();render()},
+ team:el=>{const t=T(),x=team(t,el.dataset.id),k=el.dataset.k;x[k]=k==='members'?el.value.split(',').map(s=>s.trim()).filter(Boolean):k==='paid'?el.checked:k==='pot'?+el.value:el.value;persist();render()},
+ cost:el=>{const t=T(),c=t.costs.find(x=>x.id===el.dataset.id);c[el.dataset.k]=el.type==='number'?+el.value:el.value;persist();render()},
+ task:el=>{const t=T(),x=t.tasks.find(y=>y.id===el.dataset.id);x.done=el.checked;persist();render()},
+ tb:el=>{const t=T();t.settings.tb[+el.dataset.i].on=el.checked;resolveKO(t);persist();render()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if(b.tagName==='A')e.preventDefault();if(b.dataset.act==='home'){go('start');return}act[b.dataset.act]?.(b,e)});
+document.addEventListener('change',e=>{const el=e.target;
+ if(el.id==='tsel'){if(el.value){S.cur=el.value;saveLocal();go('uebersicht')}else go('start');return}
+ if(el.dataset.ch){chg[el.dataset.ch]?.(el);return}
+ if(el.dataset.f){const t=T();let v=el.value;if(el.dataset.num)v=Math.max(+el.min||0,Math.min(+el.max||1e9,+v||0));if(el.dataset.bool)v=v==='1';setPath(t,el.dataset.f,v);
+  if(el.dataset.f==='mode')t.settings.koTeams=t.mode==='league'?0:t.settings.koTeams||4;
+  if(el.dataset.f.startsWith('settings.points')||el.dataset.f==='settings.overtime')resolveKO(t);persist();render()}
+});
+document.addEventListener('submit',e=>{e.preventDefault();const t=T();
+ if(e.target.id==='newForm'){const n=newT({name:$('#nName').value.trim(),date:$('#nDate').value,mode:$('#nMode').value,cups:$('#nCups').value});S.list[n.id]=n;S.cur=n.id;persist(n);go('teams')}
+ if(e.target.id==='teamForm'){if(t.matches.length)return toast('Spielplan zuerst zurücksetzen, um Teams hinzuzufügen.');t.teams.push({id:uid(),name:$('#tmName').value.trim(),members:$('#tmMem').value.split(',').map(s=>s.trim()).filter(Boolean),color:COLORS[t.teams.length%COLORS.length],pot:0,paid:false});persist();render();$('#tmName').focus()}
+ if(e.target.id==='costForm'){t.costs.push({id:uid(),item:$('#cItem').value.trim(),cat:$('#cCat').value,qty:+$('#cQty').value||1,price:+$('#cPrice').value||0,payer:$('#cPayer').value.trim()});persist();render();$('#cItem').focus()}
+ if(e.target.id==='taskForm'){t.tasks.push({id:uid(),text:$('#tkText').value.trim(),who:$('#tkWho').value.trim(),done:false});persist();render();$('#tkText').focus()}
+});
+$('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const ts=j.tournaments||(j.id?[j]:[]);if(!ts.length)throw 0;
+ ts.forEach(x=>{if(!x.id||!x.teams||!x.matches)throw 0;S.deleted.delete(x.id);x.synced=false;S.list[x.id]=x;persist(x)});S.cur=ts[0].id;saveLocal();toast(`${ts.length} Turnier(e) importiert.`);go('uebersicht')}catch(err){toast('Die Datei ist kein gültiger Bierpong-Export.')}e.target.value=''});
+// Teams aus Team-Export oder normalem Turnier-Export übernehmen; vorhandene Namen werden übersprungen
+$('#teamIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const t=T();try{const j=JSON.parse(await f.text());
+ const src=j.teams||(j.tournaments||[]).flatMap(x=>x.teams||[]);if(!Array.isArray(src)||!src.length)throw 0;
+ if(t.matches.length){toast('Spielplan zuerst zurücksetzen, um Teams hinzuzufügen.');return}
+ const have=new Set(t.teams.map(x=>x.name.trim().toLowerCase()));let n=0;
+ for(const x of src){const name=String(x?.name||'').trim();if(!name||have.has(name.toLowerCase()))continue;have.add(name.toLowerCase());
+  t.teams.push({id:uid(),name,members:Array.isArray(x.members)?x.members.map(String):[],color:/^#[0-9a-f]{6}$/i.test(x.color)?x.color:COLORS[t.teams.length%COLORS.length],pot:0,paid:false});n++}
+ persist();render();toast(n?`${n} Team(s) importiert.`:'Keine neuen Teams in der Datei.')}catch(err){toast('Die Datei enthält keine Teams.')}finally{e.target.value=''}});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')act.no()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)act.no();else if(!$('#beamer').hidden)act.beamerx()}});
+
+/* Hero-Becher */
+{const g=[];let y=60;[4,3,2,1].forEach((n,r)=>{for(let i=0;i<n;i++){const x=200-(n-1)*36+i*72;g.push(`<circle cx="${x}" cy="${y+r*62}" r="32" fill="#9e1427"/><circle cx="${x}" cy="${y+r*62}" r="27" fill="#fff"/><circle cx="${x}" cy="${y+r*62}" r="22" fill="#e9b949"/><ellipse cx="${x-6}" cy="${y+r*62-6}" rx="8" ry="5" fill="#fff6d6" opacity=".7"/>`)}});$('#cupG').innerHTML=g.join('')}
+$('#nMode').innerHTML=Object.entries(MODES).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');
+$('#nDate').value=today();
+window.claude?.hot?.snapshot?.(()=>({cur:S.cur}));
+render();
+}
+</script>
+</body>
+</html>

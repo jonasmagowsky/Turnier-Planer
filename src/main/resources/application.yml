@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: bierpong-turnier
+  datasource:
+    # Lokal (mvn spring-boot:run) gegen die Datenbank aus docker compose,
+    # im Container werden die Werte per Umgebungsvariablen überschrieben.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bierpong}
+    username: ${DB_USER:bierpong}
+    password: ${DB_PASSWORD:bierpong}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Das Schema gehört Flyway; Hibernate prüft nur, ob Entities und Tabellen zusammenpassen.
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

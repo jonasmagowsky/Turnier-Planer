@@ -1,0 +1,6 @@
+target
+backups
+.git
+.idea
+.env
+*.md

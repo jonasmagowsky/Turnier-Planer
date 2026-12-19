@@ -1,0 +1,30 @@
+### Alle Turniere (IntelliJ HTTP Client oder VS Code "REST Client")
+GET http://localhost:8080/api/tournaments
+
+### Schlanke Liste
+GET http://localhost:8080/api/tournaments/summary
+
+### Turnier anlegen/ersetzen
+PUT http://localhost:8080/api/tournaments/demo1
+Content-Type: application/json
+
+{
+  "id": "demo1",
+  "name": "API-Testturnier",
+  "date": "2026-12-19",
+  "mode": "ko",
+  "teams": [{"id": "t1", "name": "Becherbrecher", "members": ["Anna", "Ben"]}],
+  "matches": []
+}
+
+### Ein Turnier
+GET http://localhost:8080/api/tournaments/demo1
+
+### Backup herunterladen
+GET http://localhost:8080/api/tournaments/export
+
+### Löschen
+DELETE http://localhost:8080/api/tournaments/demo1
+
+### Health
+GET http://localhost:8080/actuator/health
