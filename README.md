@@ -18,7 +18,7 @@ cp .env.example .env          # Passwort anpassen
 docker compose up -d --build  # erster Build dauert ein paar Minuten
 ```
 
-Dann <http://localhost:8080> öffnen. Stoppen mit `docker compose down`.
+Dann <http://localhost:8081> öffnen. Stoppen mit `docker compose down`.
 Die Daten liegen im Docker-Volume `bierpong-data` und **bleiben erhalten**, auch wenn du die
 Container oder Images löschst.
 
